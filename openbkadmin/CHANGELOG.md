@@ -1,5 +1,16 @@
 # OpenBKAdmin Changelog
 
+## [0.7.7] - 2027-01-01
+
+### Home Assistant MQTT Discovery
+- Requests `scheduleHADiscovery 5` through the native OpenBeken command API after the device reports the new firmware version, in both individual and mass OTA modes.
+- Refreshes device metadata such as the firmware version and configuration URL when the device publishes MQTT Discovery. The command is scheduled only after a confirmed OTA, not for failed or skipped upgrades.
+- Logs the command acknowledgement separately; actual MQTT delivery and Home Assistant receipt are not guaranteed. An unconfirmed discovery request does not mark the OTA as failed.
+- Does not modify MQTT settings, device flags or existing entity IDs.
+- All three new messages translated into the 13 supported languages.
+- Preserves 0.7.6 native LN882H OTA, scan range detection, LittleFS backups and five 30-second status checks.
+- Synchronizes add-on version, footer, README and changelog.
+
 ## [0.7.6] - 2027-01-01
 
 ### Network Auto Scan

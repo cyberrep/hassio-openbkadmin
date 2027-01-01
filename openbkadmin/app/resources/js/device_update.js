@@ -92,6 +92,25 @@ async function startOpenBekenOta(deviceId, otaUrl, platform) {
   return startCommandOta(deviceId, otaUrl);
 }
 
+// The device has already reported the target version. Discovery is best-effort:
+// accepting a command does not guarantee that MQTT has delivered it to HA.
+async function refreshHomeAssistantDiscovery(deviceId) {
+  log(deviceId, networkOtaMessages.discovery_start);
+  try {
+    const response = await fetch(`${config.base_url}actions?postOtaDiscovery`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+      body: new URLSearchParams({ id: String(deviceId) }),
+    });
+    const result = await response.json();
+    if (!response.ok || result.scheduled !== true) throw Error();
+    log(deviceId, networkOtaMessages.discovery_scheduled);
+  } catch (e) {
+    // Keep OTA successful even for older builds, MQTT failures or unavailable API.
+    log(deviceId, networkOtaMessages.discovery_unconfirmed);
+  }
+}
+
 async function checkStatus(deviceId, tries = defaultTries) {
   try {
     log(deviceId, $.i18n("BLOCK_UPDATE_CHECKING_VERSION"));
@@ -157,7 +176,9 @@ async function updateDevice(device) {
       log(device.id, $.i18n(failure.key, ...failure.values), Level.error); return false;
     }
     log(device.id, $.i18n("BLOCK_UPDATE_VERSION_IS", response.StatusFWR.Version));
-    log(device.id, $.i18n("BLOCK_UPDATE_FINISH_SUCCESS"), Level.success); return true;
+    log(device.id, $.i18n("BLOCK_UPDATE_FINISH_SUCCESS"), Level.success);
+    await refreshHomeAssistantDiscovery(device.id);
+    return true;
   } catch (e) { log(device.id, e.message, Level.error); return false; }
 }
 

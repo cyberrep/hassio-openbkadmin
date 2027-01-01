@@ -43,6 +43,53 @@ if (isset($_GET['doAjaxAll'])) {
     exit;
 }
 
+// Refresh Home Assistant discovery after a confirmed OTA. This fixed command
+// is sent through the native REST command API, whose outer result contains
+// the actual execution status even if the optional Tasmota-style reply does not.
+if (isset($_GET['postOtaDiscovery'])) {
+    session_write_close();
+    header('Content-Type: application/json');
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+        header('Allow: POST');
+        http_response_code(405);
+        echo json_encode(['scheduled' => false]);
+        exit;
+    }
+    $deviceId = filter_var($_POST['id'] ?? '', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    $device = false !== $deviceId ? $OpenBeken->getDeviceById($deviceId) : null;
+    if (null === $device) {
+        http_response_code(404);
+        echo json_encode(['scheduled' => false]);
+        exit;
+    }
+
+    try {
+        $client = new Client();
+        $options = [
+            'body' => 'scheduleHADiscovery 5',
+            'headers' => ['Content-Type' => 'text/plain', 'Connection' => 'close', 'Expect' => ''],
+            'expect' => false,
+            'connect_timeout' => 3,
+            'timeout' => 10,
+            'http_errors' => false,
+            'allow_redirects' => false,
+        ];
+        if (!empty($device->password)) $options[RequestOptions::AUTH] = [$device->username, $device->password];
+        $response = $client->request('POST', sprintf('http://%s:%s/api/cmnd', $device->ip, $device->port), $options);
+        $result = json_decode((string) $response->getBody(), true);
+        // A successful command schedules discovery; it does not prove that HA
+        // has already received the metadata or that MQTT is connected.
+        $scheduled = $response->getStatusCode() === 200 && is_array($result)
+            && ($result['success'] ?? null) === 200 && !isset($result['error']);
+        if (!$scheduled) http_response_code(502);
+        echo json_encode(['scheduled' => $scheduled]);
+    } catch (Throwable $exception) {
+        http_response_code(502);
+        echo json_encode(['scheduled' => false]);
+    }
+    exit;
+}
+
 // Native OpenBeken Web App OTA proxy for BL602/BL616 and LN882H.
 // The OpenBeken REST implementation consumes the complete .ota image as the
 // raw request body of POST /api/ota. Firmware already downloaded by

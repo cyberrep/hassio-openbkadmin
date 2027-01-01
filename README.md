@@ -8,7 +8,7 @@
 
 OpenBKAdmin is a Home Assistant add-on focused on discovering, organizing, monitoring, configuring and managing devices running **OpenBeken** from a single web interface.
 
-> Current add-on version: **0.7.6**
+> Current add-on version: **0.7.7**
 
 ## Features
 
@@ -89,6 +89,11 @@ Then open **Settings → Add-ons → Add-on Store → Repositories**, add the re
 ## Changelog
 
 See [`openbkadmin/CHANGELOG.md`](openbkadmin/CHANGELOG.md) for the complete release history.
+
+### 0.7.7
+- Automatically schedules Home Assistant MQTT Discovery after a confirmed firmware update, so device metadata such as firmware version and configuration URL can be refreshed.
+- Discovery is best-effort: an unsupported command or communication failure is reported separately and does not invalidate a successful OTA.
+- New log messages translated into all 13 supported languages.
 
 ### 0.7.6
 - Auto Scan suggests the Home Assistant LAN subnet and preserves valid manual ranges.
