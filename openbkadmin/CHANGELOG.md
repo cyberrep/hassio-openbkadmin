@@ -1,5 +1,21 @@
 # OpenBKAdmin Changelog
 
+## [0.7.6] - 2027-01-01
+
+### Network Auto Scan
+- Uses the connected Home Assistant LAN subnet and its IPv4 prefix to suggest the scan range instead of the PHP server loopback address.
+- Replaces unusable saved ranges in the scan form, keeps valid manually selected ranges and additional ranges, and validates the main scan range before probing.
+- Caps automatic suggestions to a /24 on broad networks; a /22 or narrower subnet is supported within the existing 1024-address limit.
+- Uses a valid direct web-access or configured OTA IPv4 fallback if the Supervisor network information is unavailable. Local DNS names can be resolved to a single usable IPv4 address where supported.
+
+### LN882H native OTA
+- Uses the device-native binary POST /api/ota flow for LN882H instead of the unsupported HTTP-download path.
+- Verifies the physical chipset, the cached OTA filename, SDK image header and body size/CRC before upload; requires the device to report the complete byte count before requesting reboot.
+- Still verifies the target firmware version after reboot and does not treat a byte count alone as an upgrade.
+- Preserves the existing BL602/BL616 and other platform flows, backups and five 30-second checks.
+- All new scan and LN882H messages translated into the 13 supported languages.
+- Synchronizes version, footer, README and changelog.
+
 ## [0.7.5] - 2027-01-01
 
 ### OTA server address

@@ -4,10 +4,13 @@ use OpenBKAdmin\Config;
 use OpenBKAdmin\DeviceFactory;
 use OpenBKAdmin\DeviceRepository;
 use OpenBKAdmin\Helper\IpHelper;
+use OpenBKAdmin\Helper\ScanRange;
 use OpenBKAdmin\Mqtt\MqttDiscoveryRequest;
 use OpenBKAdmin\Mqtt\MqttDiscoveryResult;
 use OpenBKAdmin\Mqtt\MqttDiscoveryService;
 use OpenBKAdmin\OpenBeken;
+
+require_once dirname(__DIR__).'/lang/network_ota_translations.php';
 
 
 if (!function_exists('scanOpenBekenDevices')) {
@@ -238,6 +241,10 @@ if (isset($_REQUEST) && !empty($_REQUEST)) {
                 $fromIp = htmlspecialchars($_REQUEST['from_ip']);
                 $toIp = htmlspecialchars($_REQUEST['to_ip']);
                 $additionalScanRanges = trim((string) ($_REQUEST['additional_scan_ranges'] ?? ''));
+                if (!ScanRange::valid($fromIp, $toIp)) {
+                    throw new InvalidArgumentException(obkNetworkT('scan_invalid'));
+                }
+
 
                 $ipHelper = new IpHelper();
                 $devices = $OpenBeken->getDevices();
@@ -301,8 +308,12 @@ if (isset($_REQUEST) && !empty($_REQUEST)) {
     }
 }
 
-$scanFromIp = $Config->read('scan_from_ip');
-$scanToIp = $Config->read('scan_to_ip');
+$scanFromIp = (string) $Config->read('scan_from_ip');
+$scanToIp = (string) $Config->read('scan_to_ip');
+if ('network' === $scanMode && !ScanRange::valid($scanFromIp, $scanToIp)) {
+    [$scanFromIp, $scanToIp] = ScanRange::suggest($_SERVER, (string) $Config->read('ota_server_ip'));
+}
+
 
 // OpenBKAdmin uses the user-selected LAN range.
 $additionalScanRanges = $Config->read('additional_scan_ranges');
@@ -401,6 +412,10 @@ $mqttDiscoveryTimeoutSeconds = $_REQUEST['mqtt_discovery_timeout_seconds'] ?? $C
                     <?php } ?>
                 </div>
             </div>
+        <?php } ?>
+
+        <?php if ('network' === $scanMode && $scanFromIp === '') { ?>
+            <div class="alert alert-warning"><?php echo htmlspecialchars(obkNetworkT('scan_manual'), ENT_QUOTES, 'UTF-8'); ?></div>
         <?php } ?>
 
         <form class='form autoscan-form' name='autoscan_form' method='post' autocomplete="off">

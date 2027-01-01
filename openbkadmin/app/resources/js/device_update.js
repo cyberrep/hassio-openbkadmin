@@ -55,8 +55,9 @@ async function startCommandOta(deviceId, otaUrl) {
   return doAjax(deviceId, `ota_http ${otaUrl}`, { maxRetries: 0, sleepDuration: 0 });
 }
 
-async function startNativeWebAppOta(deviceId, otaUrl) {
-  const body = new URLSearchParams({ id: String(deviceId), url: otaUrl });
+async function startNativeWebAppOta(deviceId, otaUrl, platform = "") {
+  const isLn = platform === "LN882H";
+  const body = new URLSearchParams({ id: String(deviceId), url: otaUrl, platform });
   const response = await fetch(`${config.base_url}actions?nativeOta`, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
@@ -65,16 +66,25 @@ async function startNativeWebAppOta(deviceId, otaUrl) {
   let result;
   try { result = await response.json(); } catch (e) { result = {}; }
   if (!response.ok || result.ERROR || result.success !== true) {
-    throw Error(result.ERROR || `Native OTA failed with HTTP ${response.status}`);
+    throw Error(result.ERROR || (isLn ? networkOtaMessages.ln_failed + " (HTTP " + response.status + ")" : `Native OTA failed with HTTP ${response.status}`));
   }
   if (!Number.isFinite(Number(result.written)) || Number(result.written) !== Number(result.size)) {
-    throw Error(`Native OTA was not fully confirmed (sent ${result.size || 0}, written ${result.written || 0})`);
+    throw Error(isLn ? networkOtaMessages.ln_incomplete : `Native OTA was not fully confirmed (sent ${result.size || 0}, written ${result.written || 0})`);
   }
-  log(deviceId, `OTA upload confirmed: ${result.written} bytes written; reboot requested`, Level.success);
+  if (isLn) {
+    log(deviceId, networkOtaMessages.ln_received.replace("%s", result.written));
+    if (!result.rebootRequested) log(deviceId, networkOtaMessages.ln_reboot_unconfirmed);
+  } else {
+    log(deviceId, `OTA upload confirmed: ${result.written} bytes written; reboot requested`, Level.success);
+  }
   return result;
 }
 
 async function startOpenBekenOta(deviceId, otaUrl, platform) {
+  if (platform === "LN882H") {
+    log(deviceId, networkOtaMessages.ln_start);
+    return startNativeWebAppOta(deviceId, otaUrl, platform);
+  }
   if (platform === "BL602" || platform === "BL616") {
     log(deviceId, `Native Web App OTA (/api/ota raw body) - ${platform}`);
     return startNativeWebAppOta(deviceId, otaUrl);

@@ -8,8 +8,11 @@ use OpenBKAdmin\DevicePasswordKeyProvider;
 use OpenBKAdmin\DeviceRepository;
 use OpenBKAdmin\Helper\CacheCleanupHelper;
 use OpenBKAdmin\Helper\FirmwareFolderHelper;
+use OpenBKAdmin\Helper\NativeLnOtaImage;
 use OpenBKAdmin\Helper\SupportedLanguageHelper;
 use OpenBKAdmin\OpenBeken;
+
+require_once dirname(__DIR__).'/lang/network_ota_translations.php';
 
 $OpenBeken = $container->get(OpenBeken::class);
 
@@ -40,7 +43,7 @@ if (isset($_GET['doAjaxAll'])) {
     exit;
 }
 
-// Native OpenBeken Web App OTA proxy for BL602/BL616.
+// Native OpenBeken Web App OTA proxy for BL602/BL616 and LN882H.
 // The OpenBeken REST implementation consumes the complete .ota image as the
 // raw request body of POST /api/ota. Firmware already downloaded by
 // OpenBKAdmin is read directly from /data/firmwares instead of making an HTTP
@@ -52,6 +55,8 @@ if (isset($_GET['nativeOta'])) {
 
     $deviceId = (int) ($_REQUEST['id'] ?? 0);
     $firmwareUrl = trim((string) ($_REQUEST['url'] ?? ''));
+    $isLn882h = ($_POST['platform'] ?? '') === 'LN882H';
+
     $device = $OpenBeken->getDeviceById($deviceId);
 
     if (null === $device || '' === $firmwareUrl) {
@@ -81,6 +86,17 @@ if (isset($_GET['nativeOta'])) {
         $firmwareName = basename(rawurldecode($urlPath));
         $localFirmware = _DATADIR_.'firmwares/'.$firmwareName;
 
+        // The LN882H transport accepts only a matching cached OTA image.
+        if ($isLn882h) {
+            $status = $OpenBeken->getOpenBekenStatus($device);
+            if (!NativeLnOtaImage::validPlatform((string)($status->StatusFWR->Hardware ?? ''), (string)($status->StatusFWR->Version ?? ''))) {
+                throw new RuntimeException(obkNetworkT('ln_chip'));
+            }
+            if (!NativeLnOtaImage::validFilename($firmwareName) || !is_file($localFirmware) || !is_readable($localFirmware)) {
+                throw new RuntimeException(obkNetworkT('ln_invalid'));
+            }
+        }
+
         if ('' !== $firmwareName && is_file($localFirmware) && is_readable($localFirmware)) {
             $size = filesize($localFirmware);
             if (false === $size || $size < 512) {
@@ -106,11 +122,17 @@ if (isset($_GET['nativeOta'])) {
             rewind($tmp);
         }
 
-        // BL602/BL616 OpenBeken OTA starts with a 512-byte Bouffalo OTA header.
-        $header = fread($tmp, 16);
-        if (false === $header || 0 !== strncmp($header, 'BL60X_OTA', 9)) {
-            $hex = false === $header ? '' : strtoupper(bin2hex(substr($header, 0, 12)));
-            throw new RuntimeException('Invalid BL602 OTA header: expected BL60X_OTA'.($hex !== '' ? ' (got '.$hex.')' : ''));
+        if ($isLn882h) {
+            if (!NativeLnOtaImage::valid($tmp, (int)$size)) {
+                throw new RuntimeException(obkNetworkT('ln_invalid'));
+            }
+        } else {
+            // BL602/BL616 OpenBeken OTA starts with a 512-byte Bouffalo OTA header.
+            $header = fread($tmp, 16);
+            if (false === $header || 0 !== strncmp($header, 'BL60X_OTA', 9)) {
+                $hex = false === $header ? '' : strtoupper(bin2hex(substr($header, 0, 12)));
+                throw new RuntimeException('Invalid BL602 OTA header: expected BL60X_OTA'.($hex !== '' ? ' (got '.$hex.')' : ''));
+            }
         }
         rewind($tmp);
 
@@ -134,11 +156,11 @@ if (isset($_GET['nativeOta'])) {
         $decoded = json_decode($body, true);
 
         if (!is_array($decoded) || !isset($decoded['size'])) {
-            throw new RuntimeException('OpenBeken OTA did not confirm bytes written. Response: '.substr($body, 0, 250));
+            throw new RuntimeException($isLn882h ? obkNetworkT('ln_incomplete') : 'OpenBeken OTA did not confirm bytes written. Response: '.substr($body, 0, 250));
         }
         $written = (int) $decoded['size'];
         if ($written !== (int) $size) {
-            throw new RuntimeException(sprintf('OpenBeken OTA size mismatch: sent %d bytes, device confirmed %d bytes', $size, $written));
+            throw new RuntimeException($isLn882h ? obkNetworkT('ln_incomplete') : sprintf('OpenBeken OTA size mismatch: sent %d bytes, device confirmed %d bytes', $size, $written));
         }
 
         if (is_resource($tmp)) { fclose($tmp); $tmp = null; }
@@ -156,8 +178,8 @@ if (isset($_GET['nativeOta'])) {
                 'http_errors' => false,
             ];
             if (!empty($device->password)) $rebootOptions[RequestOptions::AUTH] = [$device->username, $device->password];
-            $client->request('POST', $baseDeviceUrl.'/api/reboot', $rebootOptions);
-            $rebootRequested = true;
+            $rebootResponse = $client->request('POST', $baseDeviceUrl.'/api/reboot', $rebootOptions);
+            $rebootRequested = !$isLn882h || ($rebootResponse->getStatusCode() >= 200 && $rebootResponse->getStatusCode() < 300);
         } catch (Throwable $ignored) {
             // Connection loss is expected if reboot begins immediately.
             $rebootRequested = true;

@@ -8,7 +8,7 @@
 
 OpenBKAdmin is a Home Assistant add-on focused on discovering, organizing, monitoring, configuring and managing devices running **OpenBeken** from a single web interface.
 
-> Current add-on version: **0.7.5**
+> Current add-on version: **0.7.6**
 
 ## Features
 
@@ -39,7 +39,7 @@ OpenBKAdmin reads `POWER` / `POWERx` from `Status 0`. Multi-output rows use thei
 The list keeps a switch for every configured row: blue/checked represents ON, gray represents OFF, and red/error represents a device that could not be contacted.
 
 ### Network Auto Scan
-Auto Scan supports configurable IP ranges and ports, two-pass probing and OpenBeken-native discovery fallback using `/obkdevicelist`.
+Auto Scan supports configurable IP ranges and ports, two-pass probing and OpenBeken-native discovery fallback using `/obkdevicelist`. When no valid range is saved, it suggests the Home Assistant LAN subnet (up to 1024 addresses) instead of loopback; valid manually selected ranges are preserved.
 
 ### MQTT discovery
 MQTT-assisted discovery recognizes OpenBeken native per-device topics such as `<device>/connected`, `<device>/ip`, `<device>/rssi`, `<device>/uptime`, `<device>/freeheap`, `<device>/sockets`, `<device>/datetime`, `<device>/mac`, `<device>/build` and `<device>/host`. Tasmota-compatible discovery remains only as a validated fallback.
@@ -66,7 +66,7 @@ OpenBKAdmin firmware management includes:
 - Automatic pre-OTA configuration + LittleFS backup
 - **BL602 / BL616 native Web App OTA** through OpenBeken `POST /api/ota`
 
-For BL602/BL616, OpenBKAdmin sends the actual official OTA bytes as the raw request body to the device's native `/api/ota` endpoint. Other supported platforms continue using the existing `ota_http` flow.
+For BL602/BL616, OpenBKAdmin sends the actual official OTA bytes as the raw request body to the device's native `/api/ota` endpoint. LN882H also uses the native `/api/ota` upload with SDK header/body CRC and image-size checks. Other supported platforms continue using the existing `ota_http` flow.
 
 On the OTA screen, leave the server IP empty to use automatic detection (the detected address appears as a placeholder), or enter the Home Assistant LAN IPv4 address manually. The device must be able to reach that address and the published OTA port (normally 9542). Localhost, loopback, link-local and the conventional Supervisor Docker subnet (172.30.32.0/23) are not suitable. Automatic detection uses the Supervisor API with the default role; if detection is unavailable or ambiguous, enter the correct LAN IP. Existing explicitly configured valid IPv4 addresses take priority.
 
@@ -89,6 +89,11 @@ Then open **Settings → Add-ons → Add-on Store → Repositories**, add the re
 ## Changelog
 
 See [`openbkadmin/CHANGELOG.md`](openbkadmin/CHANGELOG.md) for the complete release history.
+
+### 0.7.6
+- Auto Scan suggests the Home Assistant LAN subnet and preserves valid manual ranges.
+- LN882H now uses native binary OTA, with cached image and chipset validation.
+- Retains version verification, prior backup and OTA behavior for other platforms; new messages translated into all 13 languages.
 
 ### 0.7.5
 - Fixed OTA server URLs that incorrectly used localhost or internal add-on addresses.

@@ -60,6 +60,16 @@ final class OtaAddress
         if ($all !== []) {
             return '';
         }
+        // mDNS/DNS may resolve a local host in some installations. Keep the
+        // result numeric and reject ambiguous or internal addresses.
+        if (preg_match('/^[a-z0-9][a-z0-9.-]*\.local$/iD', $browserHost)) {
+            $addresses = array_values(array_unique(array_filter(
+                @gethostbynamel($browserHost) ?: [], [self::class, 'validHost']
+            )));
+            if (count($addresses) === 1) {
+                return $addresses[0];
+            }
+        }
         foreach ([$browserHost, (string) ($server['SERVER_ADDR'] ?? '')] as $ip) {
             if (self::validHost($ip)) {
                 return $ip;
@@ -84,7 +94,7 @@ final class OtaAddress
         return self::validPort($port) ? $port : '9542';
     }
 
-    private static function supervisorInterfaces(): array
+    public static function supervisorInterfaces(): array
     {
         $token = getenv('SUPERVISOR_TOKEN');
         if (!$token || !function_exists('curl_init')) {

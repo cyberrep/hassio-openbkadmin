@@ -20,7 +20,7 @@ class Config
         'refreshtime' => '8', 'current_git_tag' => '', 'current_git_branch' => '',
         'update_automatic_lang' => 'BK7231N', 'update_automatic_lang_esp32' => '',
         'nightmode' => 'auto', 'login' => '1',
-        'scan_from_ip' => '192.168.178.2', 'scan_to_ip' => '192.168.178.254',
+        'scan_from_ip' => '', 'scan_to_ip' => '',
         'additional_scan_ranges' => '', 'port' => '80', 'homepage' => 'start',
         'check_for_updates' => '3', 'minimize_resources' => '1', 'update_channel' => 'stable',
         'hide_copyright' => '1', 'show_search' => '1', 'confirm_device_toggles' => '0',
@@ -47,10 +47,7 @@ class Config
         $this->filesystem = new Filesystem();
         // An empty OTA address enables detection; SERVER_ADDR can be loopback or Docker.
         $this->defaults['ota_server_port'] = !empty($_SERVER['SERVER_PORT']) ? $_SERVER['SERVER_PORT'] : '';
-        if (!empty($_SERVER['SERVER_ADDR'])) {
-            $ipBlocks = explode('.', $_SERVER['SERVER_ADDR']); $ipBlocks[3] = 2; $this->defaults['scan_from_ip'] = implode('.', $ipBlocks);
-            $ipBlocks[3] = 254; $this->defaults['scan_to_ip'] = implode('.', $ipBlocks);
-        }
+        // The Auto Scan screen derives the LAN from the Supervisor or a valid host.
         if (file_exists($this->appRoot.'.dockerenv')) $this->defaults['update_channel'] = 'docker';
         if (!is_dir($this->dataDir)) { var_dump(debug_backtrace()); exit($this->dataDir.' is NO DIR!'); }
         if (!is_writable($this->dataDir)) { var_dump(debug_backtrace()); exit($this->dataDir.' is NOT WRITEABLE!'); }
