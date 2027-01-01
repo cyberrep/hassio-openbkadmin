@@ -10,6 +10,7 @@ use OpenBKAdmin\Helper\LoginHelper;
 use OpenBKAdmin\Helper\OpenBekenHelper;
 use OpenBKAdmin\Helper\OpenBekenOtaScraper;
 
+require_once dirname(__DIR__).'/lang/ota_address_translations.php';
 $msg = false;
 $settings = [];
 
@@ -244,10 +245,10 @@ $autoFirmwareChannels = ['stable', 'dev'];
 						   id="ota_server_ip"
 						   name='ota_server_ip'
 						   placeholder="<?php echo __('PLEASE_ENTER'); ?>"
-						   value='<?php echo $config['ota_server_ip']; ?>'
+						   value='<?php echo htmlspecialchars((string)$config['ota_server_ip'],ENT_QUOTES,'UTF-8'); ?>'
 					>
 					<small id="from_ipHelp" class="text-body-secondary">
-						<?php echo __('CONFIG_SERVER_IP_HELP', 'USER_CONFIG'); ?>
+						<?php echo htmlspecialchars(obkOtaT('hint'),ENT_QUOTES,'UTF-8'); ?>
 					</small>
 				</div>
 				<div class="col col-12 col-sm-3">

@@ -38,6 +38,7 @@ class OtaHelperTest extends TestCase
 
     public function testGetFirmwareUrlUsesServerDefaultsWhenOtaConfigUnset(): void
     {
+        unset($_SERVER['HTTP_HOST']);
         $_SERVER['SERVER_ADDR'] = '10.0.0.5';
         $_SERVER['SERVER_PORT'] = '9999';
 

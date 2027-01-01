@@ -45,7 +45,7 @@ class Config
         $this->dataDir = $dataDir; $this->appRoot = $appRoot; $this->cfgFile = $this->dataDir.'MyConfig.json';
         $cfgFile140 = $this->dataDir.'MyConfig.php';
         $this->filesystem = new Filesystem();
-        $this->defaults['ota_server_ip'] = !empty($_SERVER['SERVER_ADDR']) ? $_SERVER['SERVER_ADDR'] : '';
+        // An empty OTA address enables detection; SERVER_ADDR can be loopback or Docker.
         $this->defaults['ota_server_port'] = !empty($_SERVER['SERVER_PORT']) ? $_SERVER['SERVER_PORT'] : '';
         if (!empty($_SERVER['SERVER_ADDR'])) {
             $ipBlocks = explode('.', $_SERVER['SERVER_ADDR']); $ipBlocks[3] = 2; $this->defaults['scan_from_ip'] = implode('.', $ipBlocks);

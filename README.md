@@ -8,7 +8,7 @@
 
 OpenBKAdmin is a Home Assistant add-on focused on discovering, organizing, monitoring, configuring and managing devices running **OpenBeken** from a single web interface.
 
-> Current add-on version: **0.7.4**
+> Current add-on version: **0.7.5**
 
 ## Features
 
@@ -68,6 +68,8 @@ OpenBKAdmin firmware management includes:
 
 For BL602/BL616, OpenBKAdmin sends the actual official OTA bytes as the raw request body to the device's native `/api/ota` endpoint. Other supported platforms continue using the existing `ota_http` flow.
 
+On the OTA screen, leave the server IP empty to use automatic detection (the detected address appears as a placeholder), or enter the Home Assistant LAN IPv4 address manually. The device must be able to reach that address and the published OTA port (normally 9542). Localhost, loopback, link-local and the conventional Supervisor Docker subnet (172.30.32.0/23) are not suitable. Automatic detection uses the Supervisor API with the default role; if detection is unavailable or ambiguous, enter the correct LAN IP. Existing explicitly configured valid IPv4 addresses take priority.
+
 Official firmware source: https://github.com/openshwprojects/OpenBK7231T_App/releases
 
 ### Home Assistant add-on
@@ -87,6 +89,13 @@ Then open **Settings → Add-ons → Add-on Store → Repositories**, add the re
 ## Changelog
 
 See [`openbkadmin/CHANGELOG.md`](openbkadmin/CHANGELOG.md) for the complete release history.
+
+### 0.7.5
+- Fixed OTA server URLs that incorrectly used localhost or internal add-on addresses.
+- Detects the Home Assistant LAN IPv4 address through the Supervisor network API, with a direct IPv4 web-access fallback; manual settings remain supported.
+- Stops the OTA workflow before triggering devices if a usable address cannot be determined.
+- Keeps the existing 5 status checks at 30-second intervals, LittleFS TAR backups and native BL602/BL616 OTA.
+- New OTA address messages translated into all 13 supported languages.
 
 ### 0.7.4
 - Post-OTA verification remains limited to 5 attempts but now waits 30 seconds between attempts

@@ -3,18 +3,16 @@
 namespace OpenBKAdmin\Helper;
 
 use OpenBKAdmin\Config;
+use RuntimeException;
+
+require_once dirname(__DIR__, 2).'/lang/ota_address_translations.php';
 
 class OtaHelper
 {
     private const FIRMWARE_PATH = 'data/firmwares/';
 
-    private Config $config;
-    private string $baseUrl;
-
-    public function __construct(Config $config, string $baseUrl)
+    public function __construct(private Config $config, private string $baseUrl)
     {
-        $this->config = $config;
-        $this->baseUrl = $baseUrl;
     }
 
     public function getFirmwareUrl(string $firmware): string
@@ -24,10 +22,14 @@ class OtaHelper
 
     private function getOtaServer(): string
     {
+        $host = OtaAddress::resolve($this->config);
+        if (!OtaAddress::validHost($host)) {
+            throw new RuntimeException(\obkOtaT('not_detected'));
+        }
         return sprintf(
             'http://%s:%s%s%s',
-            $this->config->read('ota_server_ip'),
-            $this->config->read('ota_server_port'),
+            $host,
+            OtaAddress::port($this->config),
             $this->baseUrl,
             self::FIRMWARE_PATH,
         );

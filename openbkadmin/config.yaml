@@ -1,12 +1,14 @@
 ---
 name: OpenBKAdmin
-version: "0.7.4"
+version: "0.7.5"
 slug: openbkadmin
 description: Centrally manage OpenBeken devices
 url: "https://github.com/cyberrep/hassio-openbkadmin"
 webui: "[PROTO:ssl]://[HOST]:[PORT:9542]"
 startup: system
 init: false
+hassio_api: true
+hassio_role: default
 arch:
   - aarch64
   - amd64

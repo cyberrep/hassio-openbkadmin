@@ -360,14 +360,14 @@ class ConfigTest extends TestCase
         }
     }
 
-    public function testConstructorUsesServerDerivedDefaultsForOtaAndScanRange(): void
+    public function testConstructorUsesAutomaticOtaHostAndServerDerivedScanRange(): void
     {
         $_SERVER['SERVER_ADDR'] = '10.20.30.40';
         $_SERVER['SERVER_PORT'] = '8080';
 
         $config = $this->getConfig();
 
-        self::assertSame('10.20.30.40', $config->read('ota_server_ip'));
+        self::assertSame('', $config->read('ota_server_ip'));
         self::assertSame('8080', $config->read('ota_server_port'));
         self::assertSame('10.20.30.2', $config->read('scan_from_ip'));
         self::assertSame('10.20.30.254', $config->read('scan_to_ip'));

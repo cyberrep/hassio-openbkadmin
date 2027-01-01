@@ -1,5 +1,16 @@
 # OpenBKAdmin Changelog
 
+## [0.7.5] - 2027-01-01
+
+### OTA server address
+- Fixed OTA firmware URLs using localhost, loopback or the internal Home Assistant Supervisor Docker subnet.
+- Automatically detects a connected Home Assistant LAN IPv4 address via the Supervisor network API (default role); falls back to a usable direct web-access IPv4 address when the API is unavailable.
+- Preserves valid manual IPv4 configuration and supports clearing the field to switch back to automatic detection.
+- Stops the OTA workflow when no valid server address is available; validates the OTA port before preparing firmware.
+- Translates all new OTA address labels and messages in the 13 supported interface languages.
+- Preserves the 0.7.4 LittleFS USTAR backups, five status checks at 30-second intervals and BL602/BL616 native OTA transport.
+- Synchronizes add-on version, footer, README and changelog.
+
 ## [0.7.4] - 2026-08-27
 
 ### OTA reliability
